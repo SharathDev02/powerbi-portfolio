@@ -1,0 +1,22 @@
+CostCenterKey,CostCenterCode,CostCenterName,Function,EntityKey,BusinessUnitKey,CostCenterManager,BusinessUnit,IsOverhead,EntityName
+1,CC1000,Brampton Production,Production,1,1,A. Whitfield,Protein Processing,False,Brampton
+2,CC1010,Brampton Maintenance,Production,1,1,R. Okonkwo,Protein Processing,False,Brampton
+3,CC1020,Brampton Quality & Food Safety,Production,1,1,M. Tremblay,Protein Processing,False,Brampton
+4,CC1100,Calgary Production,Production,2,1,D. Sandhu,Protein Processing,False,Calgary
+5,CC1110,Calgary Maintenance,Production,2,1,P. Nowak,Protein Processing,False,Calgary
+6,CC1200,Montreal Production,Production,3,2,L. Gagnon,Prepared Meals,False,Montreal
+7,CC1210,Montreal Quality & Food Safety,Production,3,2,S. Beaulieu,Prepared Meals,False,Montreal
+8,CC1300,Vancouver Production,Production,4,2,J. Kaur,Prepared Meals,False,Vancouver
+9,CC1310,Vancouver Co-Manufacturing,Production,4,2,J. Kaur,Prepared Meals,False,Vancouver
+10,CC2000,Retail Sales - Protein,Sales,1,1,T. Ferreira,Protein Processing,False,Brampton
+11,CC2010,Retail Sales - Prepared Meals,Sales,3,2,N. Rossi,Prepared Meals,False,Montreal
+12,CC2020,Foodservice Sales,Sales,5,3,K. Adeyemi,Foodservice Distribution,False,Winnipeg
+13,CC2500,Marketing,Marketing,1,4,H. Lindqvist,Corporate,True,Brampton
+14,CC3000,Supply Chain & Logistics,Supply Chain,5,3,B. Osei,Foodservice Distribution,False,Winnipeg
+15,CC3010,Procurement,Supply Chain,1,4,S. Dev,Corporate,False,Brampton
+16,CC4000,Finance,G&A,1,4,C. Marchetti,Corporate,True,Brampton
+17,CC4010,Human Resources,G&A,1,4,V. Ramaswamy,Corporate,True,Brampton
+18,CC4020,Information Technology,G&A,1,4,E. Novak,Corporate,True,Brampton
+19,CC4030,Executive & Legal,G&A,1,4,G. Thibault,Corporate,True,Brampton
+20,CC5000,Product Development,R&D,3,2,A. Haddad,Prepared Meals,True,Montreal
+21,CC1400,Winnipeg Repack & Distribution,Production,5,3,F. Delacroix,Foodservice Distribution,False,Winnipeg

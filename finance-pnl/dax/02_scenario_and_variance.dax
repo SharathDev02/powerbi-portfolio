@@ -1,0 +1,170 @@
+// ============================================================================
+//  02 — SCENARIO AND VARIANCE MEASURES
+//  Display folder: 03 Scenario  /  04 Variance
+//
+//  Pattern used throughout:
+//      CALCULATE ( <measure>, REMOVEFILTERS ( DimScenario ), DimScenario[...] = "..." )
+//
+//  REMOVEFILTERS comes first on purpose. Without it, a slicer set to "Actual"
+//  would intersect with the "Budget" filter and return blank — the single most
+//  common bug in scenario reporting.
+// ============================================================================
+
+// --- headline metrics, pinned to a scenario ---------------------------------
+Net Revenue ACT =
+CALCULATE ( [Net Revenue], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+Net Revenue BUD =
+CALCULATE ( [Net Revenue], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+Net Revenue FCT =
+CALCULATE ( [Net Revenue], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "FCT" )
+
+Gross Profit ACT =
+CALCULATE ( [Gross Profit], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+Gross Profit BUD =
+CALCULATE ( [Gross Profit], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+COGS ACT =
+CALCULATE ( [COGS], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+COGS BUD =
+CALCULATE ( [COGS], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+Operating Expenses ACT =
+CALCULATE ( [Operating Expenses], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+Operating Expenses BUD =
+CALCULATE ( [Operating Expenses], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+EBITDA ACT =
+CALCULATE ( [EBITDA], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+EBITDA BUD =
+CALCULATE ( [EBITDA], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+EBITDA FCT =
+CALCULATE ( [EBITDA], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "FCT" )
+
+Net Income ACT =
+CALCULATE ( [Net Income], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+Net Income BUD =
+CALCULATE ( [Net Income], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+Volume ACT (kg) =
+CALCULATE ( [Volume (kg)], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+Volume BUD (kg) =
+CALCULATE ( [Volume (kg)], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+
+// ============================================================================
+//  Variance — Display folder: 04 Variance
+//
+//  Because amounts are signed, (Actual − Budget) is favourable when POSITIVE
+//  on every line of the statement, revenue and cost alike. No per-line sign
+//  logic anywhere in the report.
+// ============================================================================
+
+Net Revenue Var =
+[Net Revenue ACT] - [Net Revenue BUD]
+
+Net Revenue Var % =
+DIVIDE ( [Net Revenue Var], ABS ( [Net Revenue BUD] ) )
+
+COGS Var =
+[COGS ACT] - [COGS BUD]
+
+Gross Profit Var =
+[Gross Profit ACT] - [Gross Profit BUD]
+
+Gross Profit Var % =
+DIVIDE ( [Gross Profit Var], ABS ( [Gross Profit BUD] ) )
+
+Operating Expenses Var =
+[Operating Expenses ACT] - [Operating Expenses BUD]
+
+EBITDA Var =
+[EBITDA ACT] - [EBITDA BUD]
+
+EBITDA Var % =
+DIVIDE ( [EBITDA Var], ABS ( [EBITDA BUD] ) )
+
+Net Income Var =
+[Net Income ACT] - [Net Income BUD]
+
+// Forecast against the approved plan — "where will we land?"
+EBITDA Outlook Var =
+[EBITDA FCT] - [EBITDA BUD]
+
+
+// --- generic variance on whatever GL slice is in context ---------------------
+// Use this on the account-level variance table so one measure serves every row.
+GL Amount ACT =
+CALCULATE ( [GL Amount], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+GL Amount BUD =
+CALCULATE ( [GL Amount], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+Variance to Budget =
+[GL Amount ACT] - [GL Amount BUD]
+
+Variance to Budget % =
+DIVIDE ( [Variance to Budget], ABS ( [GL Amount BUD] ) )
+
+// Blank out rows where budget is zero AND actual is zero, so the variance table
+// does not fill up with empty accounts.
+Variance to Budget (clean) =
+IF (
+    NOT ( ISBLANK ( [GL Amount ACT] ) && ISBLANK ( [GL Amount BUD] ) ),
+    [Variance to Budget]
+)
+
+Variance Direction =
+SWITCH (
+    TRUE (),
+    [Variance to Budget] > 0, "Favourable",
+    [Variance to Budget] < 0, "Unfavourable",
+    "On plan"
+)
+
+
+// ============================================================================
+//  Price / volume decomposition — Display folder: 04 Variance
+//
+//  Splits the gross-sales variance into the part caused by selling a different
+//  quantity and the part caused by realising a different average price.
+//  Identity check:  [Volume Variance] + [Price & Mix Variance] = gross sales var
+//
+//  Only meaningful where volume exists (the three sales cost centres). It will
+//  return blank elsewhere, which is the honest answer.
+// ============================================================================
+
+Gross Sales ACT =
+CALCULATE ( [Gross Sales], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+Gross Sales BUD =
+CALCULATE ( [Gross Sales], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+Budget Price per kg =
+DIVIDE ( [Gross Sales BUD], [Volume BUD (kg)] )
+
+Actual Price per kg =
+DIVIDE ( [Gross Sales ACT], [Volume ACT (kg)] )
+
+Volume Variance =
+VAR VolDelta = [Volume ACT (kg)] - [Volume BUD (kg)]
+RETURN
+    IF ( [Volume BUD (kg)] > 0, VolDelta * [Budget Price per kg] )
+
+Price & Mix Variance =
+IF (
+    [Volume BUD (kg)] > 0,
+    [Gross Sales ACT] - ( [Volume ACT (kg)] * [Budget Price per kg] )
+)
+
+// Sanity measure — put it in a card during development; it must always read 0.
+_Variance Bridge Check =
+[Volume Variance] + [Price & Mix Variance] - ( [Gross Sales ACT] - [Gross Sales BUD] )

@@ -1,0 +1,6 @@
+ProductLineKey,ProductLineName,Category,EntityKey,BasePricePerKg,BaseMaterialCostPerKg
+1,Fresh Poultry,Protein,1,7.1,3.35
+2,Frozen Protein,Protein,2,8.4,3.85
+3,Ready Meals,Prepared Foods,3,11.2,4.6
+4,Deli & Sliced,Prepared Foods,4,14.2,6.1
+5,Foodservice Bulk,Foodservice,5,5.95,3.6

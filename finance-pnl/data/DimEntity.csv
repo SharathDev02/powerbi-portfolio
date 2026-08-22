@@ -1,0 +1,6 @@
+EntityKey,EntityCode,EntityName,Province,Region,SiteType,Latitude,Longitude
+1,E-BRA,Brampton,ON,Ontario,Primary Processing,43.68,-79.77
+2,E-CAL,Calgary,AB,Prairies,Primary Processing,51.05,-114.07
+3,E-MTL,Montreal,QC,Quebec,Further Processing,45.5,-73.57
+4,E-VAN,Vancouver,BC,Western Canada,Further Processing,49.28,-123.12
+5,E-WPG,Winnipeg,MB,Prairies,Distribution Centre,49.9,-97.14

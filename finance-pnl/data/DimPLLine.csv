@@ -1,0 +1,22 @@
+PLLineKey,PLLineName,PLLineType,PLLineSort,PLLineLevel,RollsUpTo
+1,Gross Product Sales,Detail,10,0,Net Revenue
+2,Revenue Deductions,Detail,20,0,Net Revenue
+3,Other Revenue,Detail,30,0,Net Revenue
+4,Net Revenue,Subtotal,40,1,
+5,Materials,Detail,50,0,Cost of Goods Sold
+6,Conversion,Detail,60,0,Cost of Goods Sold
+7,Logistics & Losses,Detail,70,0,Cost of Goods Sold
+8,Cost of Goods Sold,Subtotal,80,1,
+9,Gross Profit,Subtotal,90,2,
+10,People Costs,Detail,100,0,Operating Expenses
+11,Marketing,Detail,110,0,Operating Expenses
+12,Distribution,Detail,120,0,Operating Expenses
+13,Other Operating Expenses,Detail,130,0,Operating Expenses
+14,Operating Expenses,Subtotal,140,1,
+15,EBITDA,Subtotal,150,2,
+16,Depreciation & Amortisation,Detail,160,0,
+17,EBIT,Subtotal,170,2,
+18,Other Income & Expense,Detail,180,0,
+19,Profit Before Tax,Subtotal,190,2,
+20,Income Tax Expense,Detail,200,0,
+21,Net Income,Subtotal,210,3,

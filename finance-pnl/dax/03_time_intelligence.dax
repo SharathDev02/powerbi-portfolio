@@ -1,0 +1,132 @@
+// ============================================================================
+//  03 — TIME INTELLIGENCE  (fiscal year ends 31 March)
+//  Display folder: 05 Time intelligence
+//
+//  DimDate MUST be marked as a date table before any of this works.
+//  The "3/31" argument to DATESYTD is month/day and is locale-independent in
+//  DAX — it is not affected by the report's regional settings.
+// ============================================================================
+
+// --- fiscal year to date -----------------------------------------------------
+Net Revenue FYTD =
+CALCULATE ( [Net Revenue], DATESYTD ( DimDate[Date], "3/31" ) )
+
+Gross Profit FYTD =
+CALCULATE ( [Gross Profit], DATESYTD ( DimDate[Date], "3/31" ) )
+
+EBITDA FYTD =
+CALCULATE ( [EBITDA], DATESYTD ( DimDate[Date], "3/31" ) )
+
+Net Income FYTD =
+CALCULATE ( [Net Income], DATESYTD ( DimDate[Date], "3/31" ) )
+
+GL Amount FYTD =
+CALCULATE ( [GL Amount], DATESYTD ( DimDate[Date], "3/31" ) )
+
+
+// --- FYTD by scenario, and the FYTD variance the board actually asks for -----
+Net Revenue FYTD ACT =
+CALCULATE (
+    [Net Revenue FYTD],
+    REMOVEFILTERS ( DimScenario ),
+    DimScenario[ScenarioCode] = "ACT"
+)
+
+Net Revenue FYTD BUD =
+CALCULATE (
+    [Net Revenue FYTD],
+    REMOVEFILTERS ( DimScenario ),
+    DimScenario[ScenarioCode] = "BUD"
+)
+
+EBITDA FYTD ACT =
+CALCULATE ( [EBITDA FYTD], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+EBITDA FYTD BUD =
+CALCULATE ( [EBITDA FYTD], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+// Budget FYTD must stop at the last closed month, otherwise a part-year actual
+// is compared against a full-year budget and every line looks catastrophic.
+// This is the single most common error in budget-vs-actual reports.
+EBITDA FYTD BUD (to date) =
+CALCULATE (
+    [EBITDA FYTD BUD],
+    DimDate[Date] <= [Last Closed Date]
+)
+
+Net Revenue FYTD BUD (to date) =
+CALCULATE (
+    [Net Revenue FYTD BUD],
+    DimDate[Date] <= [Last Closed Date]
+)
+
+EBITDA FYTD Var =
+[EBITDA FYTD ACT] - [EBITDA FYTD BUD (to date)]
+
+Net Revenue FYTD Var =
+[Net Revenue FYTD ACT] - [Net Revenue FYTD BUD (to date)]
+
+
+// --- prior year --------------------------------------------------------------
+Net Revenue PY =
+CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+Gross Profit PY =
+CALCULATE ( [Gross Profit], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+EBITDA PY =
+CALCULATE ( [EBITDA], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+Net Revenue FYTD PY =
+CALCULATE ( [Net Revenue FYTD], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+Net Revenue YoY =
+[Net Revenue] - [Net Revenue PY]
+
+Net Revenue YoY % =
+DIVIDE ( [Net Revenue YoY], ABS ( [Net Revenue PY] ) )
+
+EBITDA YoY =
+[EBITDA] - [EBITDA PY]
+
+EBITDA YoY % =
+DIVIDE ( [EBITDA YoY], ABS ( [EBITDA PY] ) )
+
+
+// --- rolling 12 months -------------------------------------------------------
+// Smooths out the food-industry seasonality (November peak, February trough)
+// so the underlying trend is readable.
+Net Revenue R12M =
+CALCULATE (
+    [Net Revenue],
+    DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -12, MONTH )
+)
+
+EBITDA R12M =
+CALCULATE (
+    [EBITDA],
+    DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -12, MONTH )
+)
+
+EBITDA Margin % R12M =
+DIVIDE ( [EBITDA R12M], [Net Revenue R12M] )
+
+
+// --- month over month --------------------------------------------------------
+EBITDA PM =
+CALCULATE ( [EBITDA], DATEADD ( DimDate[Date], -1, MONTH ) )
+
+EBITDA MoM % =
+DIVIDE ( [EBITDA] - [EBITDA PM], ABS ( [EBITDA PM] ) )
+
+
+// --- full-year landing -------------------------------------------------------
+// Actual for closed months + latest re-forecast for open months. Because the
+// Forecast scenario already carries actuals for closed periods, this is simply
+// the Forecast total — but stating it explicitly makes the intent readable and
+// keeps the card correct if the forecast build ever changes.
+EBITDA Full Year Outlook =
+[EBITDA FCT]
+
+EBITDA Outlook vs Plan % =
+DIVIDE ( [EBITDA FCT] - [EBITDA BUD], ABS ( [EBITDA BUD] ) )

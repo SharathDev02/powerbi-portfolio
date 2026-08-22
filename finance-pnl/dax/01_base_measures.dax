@@ -1,0 +1,147 @@
+// ============================================================================
+//  01 — BASE P&L MEASURES
+//  Display folder: 01 P&L
+//
+//  Sign convention: FactGL[Amount] is signed (revenue +, cost -). Every measure
+//  below preserves that, so the whole statement is additive down to Net Income.
+//  Cost measures therefore return NEGATIVE numbers. Format them with a custom
+//  format string so they read naturally: #,##0,;(#,##0,);-
+//
+//  These measures are scenario-agnostic: they respect whatever DimScenario
+//  filter is active. Scenario-pinned versions live in 02_scenario_measures.dax.
+// ============================================================================
+
+// --- the one measure everything else is built on ----------------------------
+GL Amount =
+SUM ( FactGL[Amount] )
+
+
+// --- revenue block -----------------------------------------------------------
+Gross Sales =
+CALCULATE ( [GL Amount], DimAccount[AccountSubCategory] = "Gross Sales" )
+
+Revenue Deductions =
+CALCULATE ( [GL Amount], DimAccount[AccountSubCategory] = "Revenue Deductions" )
+
+Other Revenue =
+CALCULATE ( [GL Amount], DimAccount[AccountSubCategory] = "Other Revenue" )
+
+Net Revenue =
+CALCULATE ( [GL Amount], DimAccount[AccountCategory] = "Revenue" )
+
+
+// --- cost of goods sold ------------------------------------------------------
+Materials Cost =
+CALCULATE ( [GL Amount], DimAccount[AccountSubCategory] = "Materials" )
+
+Conversion Cost =
+CALCULATE ( [GL Amount], DimAccount[AccountSubCategory] = "Conversion" )
+
+Logistics & Losses =
+CALCULATE (
+    [GL Amount],
+    DimAccount[AccountSubCategory] IN { "Logistics", "Losses" }
+)
+
+COGS =
+CALCULATE ( [GL Amount], DimAccount[AccountCategory] = "COGS" )
+
+Gross Profit =
+[Net Revenue] + [COGS]          // COGS is already negative
+
+
+// --- operating expenses ------------------------------------------------------
+People Costs =
+CALCULATE (
+    [GL Amount],
+    DimAccount[AccountCategory] = "Operating Expenses",
+    DimAccount[AccountSubCategory] = "People"
+)
+
+Marketing Spend =
+CALCULATE ( [GL Amount], DimAccount[AccountSubCategory] = "Marketing" )
+
+Distribution Cost =
+CALCULATE ( [GL Amount], DimAccount[AccountSubCategory] = "Distribution" )
+
+Other Operating Costs =
+CALCULATE (
+    [GL Amount],
+    DimAccount[AccountCategory] = "Operating Expenses",
+    DimAccount[AccountSubCategory]
+        IN { "Discretionary", "Technology", "Facilities", "Innovation" }
+)
+
+Operating Expenses =
+CALCULATE ( [GL Amount], DimAccount[AccountCategory] = "Operating Expenses" )
+
+
+// --- earnings ladder ---------------------------------------------------------
+EBITDA =
+[Gross Profit] + [Operating Expenses]
+
+Depreciation & Amortisation =
+CALCULATE (
+    [GL Amount],
+    DimAccount[AccountCategory] = "Depreciation & Amortisation"
+)
+
+EBIT =
+[EBITDA] + [Depreciation & Amortisation]
+
+Other Income & Expense =
+CALCULATE ( [GL Amount], DimAccount[AccountCategory] = "Other Income & Expense" )
+
+Profit Before Tax =
+[EBIT] + [Other Income & Expense]
+
+Income Tax =
+CALCULATE ( [GL Amount], DimAccount[AccountCategory] = "Tax" )
+
+Net Income =
+[Profit Before Tax] + [Income Tax]
+
+
+// ============================================================================
+//  Display folder: 02 Operational
+// ============================================================================
+
+Volume (kg) =
+SUM ( FactVolume[VolumeKg] )
+
+// Headcount is a semi-additive point-in-time measure: it must AVERAGE across
+// months, never sum. Summing 12 monthly snapshots would report 12x the staff.
+Headcount (avg FTE) =
+AVERAGEX (
+    VALUES ( DimDate[MonthStartDate] ),
+    CALCULATE ( SUM ( FactHeadcount[Headcount] ) )
+)
+
+Headcount (period end) =
+CALCULATE (
+    SUM ( FactHeadcount[Headcount] ),
+    LASTNONBLANK ( DimDate[MonthStartDate], CALCULATE ( SUM ( FactHeadcount[Headcount] ) ) )
+)
+
+
+// ============================================================================
+//  Display folder: 00 Housekeeping  (hide these from the report field list
+//  except [Data As Of Label], which is used in the header)
+// ============================================================================
+
+// Last month with posted actuals. Ignores the report's date filters so the
+// header always shows the true close date, not "whatever is selected".
+Last Closed Date =
+CALCULATE (
+    MAX ( DimDate[Date] ),
+    DimDate[IsClosedPeriod] = TRUE (),
+    REMOVEFILTERS ( DimDate )
+)
+
+Data As Of Label =
+"Actuals through " & FORMAT ( [Last Closed Date], "mmmm yyyy" )
+
+// Blanks out an Actual measure for periods that have not closed yet, so a
+// combined Actual/Budget trend line stops cleanly instead of dropping to zero.
+Is Closed Period =
+IF ( MAX ( DimDate[Date] ) <= [Last Closed Date], 1 )

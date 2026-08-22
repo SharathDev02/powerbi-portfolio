@@ -1,0 +1,186 @@
+// ============================================================================
+//  05 — THE DYNAMIC P&L STATEMENT
+//  Display folder: 08 P&L statement
+//
+//  A P&L is not a hierarchy. Gross Profit is not the sum of the rows above it
+//  in the same column — it is Net Revenue plus COGS. Modelling the statement as
+//  a dimension of LINES and resolving subtotals in DAX gives a matrix that
+//  reads like a real income statement.
+//
+//  Matrix setup:
+//      Rows    DimPLLine[PLLineDisplay]     (sorted by PLLineSort)
+//      Columns none
+//      Values  [P&L Actual] [P&L Budget] [P&L Variance] [P&L Variance %]
+//
+//  Every subtotal branch calls REMOVEFILTERS(DimPLLine). Without it, the
+//  DimPLLine -> DimAccount relationship filters DimAccount down to the zero
+//  accounts mapped to a subtotal line, and the whole row comes back blank.
+// ============================================================================
+
+
+// --- add this as a CALCULATED COLUMN on DimPLLine ---------------------------
+// Power BI trims ordinary leading spaces in a matrix, so indent with
+// non-breaking spaces (UNICHAR 160).
+PLLineDisplay =
+IF (
+    DimPLLine[PLLineType] = "Detail",
+    REPT ( UNICHAR ( 160 ), 4 ) & DimPLLine[PLLineName],
+    DimPLLine[PLLineName]
+)
+// Then: Column tools -> Sort by column -> PLLineSort
+
+
+// --- the statement engine ----------------------------------------------------
+P&L Value =
+VAR Line = SELECTEDVALUE ( DimPLLine[PLLineName] )
+RETURN
+    SWITCH (
+        Line,
+        "Net Revenue",         CALCULATE ( [Net Revenue],        REMOVEFILTERS ( DimPLLine ) ),
+        "Cost of Goods Sold",  CALCULATE ( [COGS],               REMOVEFILTERS ( DimPLLine ) ),
+        "Gross Profit",        CALCULATE ( [Gross Profit],       REMOVEFILTERS ( DimPLLine ) ),
+        "Operating Expenses",  CALCULATE ( [Operating Expenses], REMOVEFILTERS ( DimPLLine ) ),
+        "EBITDA",              CALCULATE ( [EBITDA],             REMOVEFILTERS ( DimPLLine ) ),
+        "EBIT",                CALCULATE ( [EBIT],               REMOVEFILTERS ( DimPLLine ) ),
+        "Profit Before Tax",   CALCULATE ( [Profit Before Tax],  REMOVEFILTERS ( DimPLLine ) ),
+        "Net Income",          CALCULATE ( [Net Income],         REMOVEFILTERS ( DimPLLine ) ),
+        // every other row is a detail line: the relationship already filters it
+        [GL Amount]
+    )
+// Note on the matrix TOTAL row: no PLLine is in context, SELECTEDVALUE returns
+// blank, and the fallback sums the entire ledger — which, with signed amounts,
+// is exactly Net Income. The total row is correct for free.
+
+
+// --- scenario columns --------------------------------------------------------
+P&L Actual =
+CALCULATE ( [P&L Value], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+P&L Budget =
+CALCULATE ( [P&L Value], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+P&L Forecast =
+CALCULATE ( [P&L Value], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "FCT" )
+
+// Budget truncated to the last closed month — the only fair comparison when
+// the report is showing a part-year.
+P&L Budget (to date) =
+CALCULATE ( [P&L Budget], DimDate[Date] <= [Last Closed Date] )
+
+P&L Variance =
+[P&L Actual] - [P&L Budget]
+
+P&L Variance % =
+DIVIDE ( [P&L Variance], ABS ( [P&L Budget] ) )
+
+P&L Variance (to date) =
+[P&L Actual] - [P&L Budget (to date)]
+
+P&L Prior Year =
+CALCULATE ( [P&L Actual], SAMEPERIODLASTYEAR ( DimDate[Date] ) )
+
+P&L YoY =
+[P&L Actual] - [P&L Prior Year]
+
+// Common-size column: every line as a share of net revenue.
+P&L % of Net Revenue =
+VAR NetRev =
+    CALCULATE (
+        [Net Revenue],
+        REMOVEFILTERS ( DimPLLine ),
+        REMOVEFILTERS ( DimScenario ),
+        DimScenario[ScenarioCode] = "ACT"
+    )
+RETURN
+    DIVIDE ( [P&L Actual], NetRev )
+
+
+// ============================================================================
+//  EBITDA BRIDGE  (budget -> actual waterfall)
+//
+//  Requires a disconnected table. Enter data -> name it BridgeStep:
+//
+//      StepKey | StepName                  | StepType
+//      1       | Budget EBITDA             | Total
+//      2       | Volume                    | Delta
+//      3       | Price & mix               | Delta
+//      4       | Trade spend & returns     | Delta
+//      5       | Other revenue             | Delta
+//      6       | Materials                 | Delta
+//      7       | Conversion                | Delta
+//      8       | Logistics & losses        | Delta
+//      9       | People                    | Delta
+//      10      | Marketing                 | Delta
+//      11      | Distribution              | Delta
+//      12      | Other opex                | Delta
+//      13      | Actual EBITDA             | Total
+//
+//  Sort StepName by StepKey. Use a Waterfall visual: Category = StepName,
+//  Y = [EBITDA Bridge], and set steps 1 and 13 as totals in the field well.
+//
+//  Scope: designed for company or business-unit level. Volume and price/mix
+//  split cleanly by producing site, but a cost-centre filter will not tie —
+//  a sales cost centre books revenue for product made at more than one plant.
+// ============================================================================
+
+EBITDA Bridge =
+VAR Step = SELECTEDVALUE ( BridgeStep[StepName] )
+VAR DeductionsVar =
+    CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Revenue Deductions" )
+VAR OtherRevVar =
+    CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Other Revenue" )
+VAR MaterialsVar =
+    CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Materials" )
+VAR ConversionVar =
+    CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Conversion" )
+VAR LogisticsVar =
+    CALCULATE (
+        [Variance to Budget],
+        DimAccount[AccountSubCategory] IN { "Logistics", "Losses" }
+    )
+VAR PeopleVar =
+    CALCULATE (
+        [Variance to Budget],
+        DimAccount[AccountCategory] = "Operating Expenses",
+        DimAccount[AccountSubCategory] = "People"
+    )
+VAR MarketingVar =
+    CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Marketing" )
+VAR DistributionVar =
+    CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Distribution" )
+VAR OtherOpexVar =
+    CALCULATE (
+        [Variance to Budget],
+        DimAccount[AccountCategory] = "Operating Expenses",
+        DimAccount[AccountSubCategory]
+            IN { "Discretionary", "Technology", "Facilities", "Innovation" }
+    )
+RETURN
+    SWITCH (
+        Step,
+        "Budget EBITDA",         [EBITDA BUD],
+        "Volume",                [Volume Variance],
+        "Price & mix",           [Price & Mix Variance],
+        "Trade spend & returns", DeductionsVar,
+        "Other revenue",         OtherRevVar,
+        "Materials",             MaterialsVar,
+        "Conversion",            ConversionVar,
+        "Logistics & losses",    LogisticsVar,
+        "People",                PeopleVar,
+        "Marketing",             MarketingVar,
+        "Distribution",          DistributionVar,
+        "Other opex",            OtherOpexVar,
+        "Actual EBITDA",         [EBITDA ACT]
+    )
+
+// Development-time check: this must return 0 at company level.
+// Budget EBITDA + all deltas - Actual EBITDA
+_Bridge Tie Out =
+VAR Deltas =
+    [Volume Variance] + [Price & Mix Variance]
+        + CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Revenue Deductions" )
+        + CALCULATE ( [Variance to Budget], DimAccount[AccountSubCategory] = "Other Revenue" )
+        + CALCULATE ( [Variance to Budget], DimAccount[AccountCategory] = "COGS" )
+        + CALCULATE ( [Variance to Budget], DimAccount[AccountCategory] = "Operating Expenses" )
+RETURN
+    [EBITDA BUD] + Deltas - [EBITDA ACT]

@@ -1,0 +1,146 @@
+// ============================================================================
+//  06 — DYNAMIC TITLES AND WRITTEN COMMENTARY
+//  Display folder: 09 Narrative
+//
+//  Finance reports get forwarded as screenshots. A page that states its own
+//  scope and its own headline finding survives that trip; one that relies on
+//  the reader noticing the slicer settings does not.
+// ============================================================================
+
+// --- page titles -------------------------------------------------------------
+Page Title =
+VAR FY   = SELECTEDVALUE ( DimDate[FiscalYearLabel], "All fiscal years" )
+VAR BU   =
+    IF (
+        ISFILTERED ( DimCostCenter[BusinessUnit] ),
+        CONCATENATEX ( VALUES ( DimCostCenter[BusinessUnit] ), DimCostCenter[BusinessUnit], ", " ),
+        "All business units"
+    )
+VAR Site =
+    IF (
+        ISFILTERED ( DimEntity[EntityName] ),
+        " · " & CONCATENATEX ( VALUES ( DimEntity[EntityName] ), DimEntity[EntityName], ", " ),
+        ""
+    )
+RETURN
+    FY & "  ·  " & BU & Site
+
+Page Subtitle =
+[Data As Of Label] & "  ·  all figures CAD  ·  budget = approved annual operating plan"
+
+
+// --- the headline sentence ---------------------------------------------------
+// Reads, for example:
+//   "EBITDA of $37.9M is $16.4M (30.2%) behind plan; margin 8.1% vs 12.7% planned."
+EBITDA Headline =
+VAR Act    = [EBITDA ACT]
+VAR Bud    = [EBITDA BUD]
+VAR Var    = Act - Bud
+VAR VarPct = DIVIDE ( ABS ( Var ), ABS ( Bud ) )
+VAR Word   = IF ( Var >= 0, "ahead of", "behind" )
+RETURN
+    IF (
+        ISBLANK ( Act ),
+        "No actuals in the selected period.",
+        "EBITDA of " & FORMAT ( Act, "$#,##0.0,," ) & "M is "
+            & FORMAT ( ABS ( Var ), "$#,##0.0,," ) & "M ("
+            & FORMAT ( VarPct, "0.0%" ) & ") " & Word & " plan; margin "
+            & FORMAT ( [EBITDA Margin % ACT], "0.0%" ) & " vs "
+            & FORMAT ( [EBITDA Margin % BUD], "0.0%" ) & " planned."
+    )
+
+
+// --- top unfavourable drivers, written out -----------------------------------
+Variance Commentary =
+VAR TopN = 3
+VAR ByAccount =
+    ADDCOLUMNS (
+        SUMMARIZE ( ALLSELECTED ( DimAccount ), DimAccount[AccountName] ),
+        "@Var", [Variance to Budget]
+    )
+VAR Unfavourable = FILTER ( ByAccount, [@Var] < 0 )
+VAR Worst = TOPN ( TopN, Unfavourable, [@Var], ASC )
+VAR Text =
+    CONCATENATEX (
+        Worst,
+        DimAccount[AccountName] & " " & FORMAT ( [@Var], "$#,##0,;($#,##0,)" ) & "k",
+        ", ",
+        [@Var], ASC
+    )
+RETURN
+    IF (
+        ISBLANK ( Text ),
+        "No unfavourable variances in the current selection.",
+        "Largest unfavourable variances: " & Text & "."
+    )
+
+Favourable Commentary =
+VAR ByAccount =
+    ADDCOLUMNS (
+        SUMMARIZE ( ALLSELECTED ( DimAccount ), DimAccount[AccountName] ),
+        "@Var", [Variance to Budget]
+    )
+VAR Best = TOPN ( 3, FILTER ( ByAccount, [@Var] > 0 ), [@Var], DESC )
+VAR Text =
+    CONCATENATEX (
+        Best,
+        DimAccount[AccountName] & " " & FORMAT ( [@Var], "$#,##0," ) & "k",
+        ", ",
+        [@Var], DESC
+    )
+RETURN
+    IF ( ISBLANK ( Text ), "", "Offset by: " & Text & "." )
+
+
+// --- worst cost centre, for the deep-dive page -------------------------------
+Worst Cost Centre =
+VAR ByCC =
+    ADDCOLUMNS (
+        SUMMARIZE ( ALLSELECTED ( DimCostCenter ), DimCostCenter[CostCenterName] ),
+        "@Var", [Variance to Budget]
+    )
+VAR Worst = TOPN ( 1, ByCC, [@Var], ASC )
+RETURN
+    CONCATENATEX (
+        Worst,
+        DimCostCenter[CostCenterName] & " ("
+            & FORMAT ( [@Var], "$#,##0,;($#,##0,)" ) & "k)",
+        ", "
+    )
+
+
+// --- empty-state and filter-guard messages -----------------------------------
+// Put this in a card behind the visual, or use it in a "No data" message.
+No Data Message =
+IF (
+    ISBLANK ( [GL Amount ACT] ) && ISBLANK ( [GL Amount BUD] ),
+    "No ledger activity for this combination of filters.",
+    ""
+)
+
+Selected Filters =
+VAR SiteTxt =
+    IF (
+        ISFILTERED ( DimEntity[EntityName] ),
+        "Site: " & CONCATENATEX ( VALUES ( DimEntity[EntityName] ), DimEntity[EntityName], ", " ),
+        ""
+    )
+VAR FuncTxt =
+    IF (
+        ISFILTERED ( DimCostCenter[Function] ),
+        "Function: " & CONCATENATEX ( VALUES ( DimCostCenter[Function] ), DimCostCenter[Function], ", " ),
+        ""
+    )
+VAR CatTxt =
+    IF (
+        ISFILTERED ( DimAccount[AccountCategory] ),
+        "Category: " & CONCATENATEX ( VALUES ( DimAccount[AccountCategory] ), DimAccount[AccountCategory], ", " ),
+        ""
+    )
+VAR Parts = FILTER ( { SiteTxt, FuncTxt, CatTxt }, [Value] <> "" )
+RETURN
+    IF (
+        COUNTROWS ( Parts ) = 0,
+        "No additional filters applied",
+        CONCATENATEX ( Parts, [Value], "  ·  " )
+    )

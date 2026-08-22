@@ -1,0 +1,141 @@
+{
+  "name": "Maple Ridge Finance",
+  "$schema": "https://raw.githubusercontent.com/microsoft/powerbi-desktop-samples/main/Report%20Theme%20JSON%20Schema/reportThemeSchema-2.114.json",
+
+  "dataColors": [
+    "#2a78d6",
+    "#eb6834",
+    "#1baf7a",
+    "#eda100",
+    "#e87ba4",
+    "#008300",
+    "#4a3aa7",
+    "#e34948"
+  ],
+
+  "good": "#0ca30c",
+  "neutral": "#fab219",
+  "bad": "#d03b3b",
+
+  "background": "#fcfcfb",
+  "secondaryBackground": "#f9f9f7",
+  "foreground": "#0b0b0b",
+  "foregroundNeutralSecondary": "#52514e",
+  "foregroundNeutralTertiary": "#898781",
+  "tableAccent": "#2a78d6",
+  "hyperlink": "#2a78d6",
+
+  "textClasses": {
+    "title":     { "fontFace": "Segoe UI Semibold", "fontSize": 15, "color": "#0b0b0b" },
+    "header":    { "fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#0b0b0b" },
+    "label":     { "fontFace": "Segoe UI",          "fontSize": 10, "color": "#52514e" },
+    "callout":   { "fontFace": "Segoe UI Semibold", "fontSize": 32, "color": "#0b0b0b" },
+    "largeTitle":{ "fontFace": "Segoe UI Semibold", "fontSize": 20, "color": "#0b0b0b" }
+  },
+
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#fcfcfb" } }, "transparency": 0 }],
+        "border":     [{ "show": true, "color": { "solid": { "color": "#e1e0d9" } }, "radius": 6 }],
+        "visualHeader": [{ "show": false }],
+        "title": [{
+          "show": true,
+          "fontColor": { "solid": { "color": "#0b0b0b" } },
+          "fontSize": 12,
+          "fontFamily": "Segoe UI Semibold",
+          "alignment": "left",
+          "background": { "solid": { "color": "#fcfcfb" } }
+        }],
+        "categoryAxis": [{
+          "showAxisTitle": false,
+          "fontSize": 9,
+          "labelColor": { "solid": { "color": "#898781" } },
+          "gridlineShow": false,
+          "lineColor": { "solid": { "color": "#c3c2b7" } }
+        }],
+        "valueAxis": [{
+          "showAxisTitle": false,
+          "fontSize": 9,
+          "labelColor": { "solid": { "color": "#898781" } },
+          "gridlineShow": true,
+          "gridlineColor": { "solid": { "color": "#e1e0d9" } },
+          "gridlineThickness": 1,
+          "gridlineStyle": "solid"
+        }],
+        "legend": [{
+          "show": true,
+          "position": "TopLeft",
+          "showTitle": false,
+          "fontSize": 9,
+          "labelColor": { "solid": { "color": "#52514e" } }
+        }],
+        "labels": [{
+          "show": false,
+          "fontSize": 9,
+          "color": { "solid": { "color": "#52514e" } }
+        }]
+      }
+    },
+
+    "page": {
+      "*": {
+        "background":  [{ "color": { "solid": { "color": "#f9f9f7" } }, "transparency": 0 }],
+        "outspace":    [{ "color": { "solid": { "color": "#f9f9f7" } }, "transparency": 0 }]
+      }
+    },
+
+    "lineChart": {
+      "*": {
+        "lineStyles": [{ "strokeWidth": 2, "showMarker": false, "lineStyle": "solid" }]
+      }
+    },
+
+    "card": {
+      "*": {
+        "labels":         [{ "fontSize": 28, "color": { "solid": { "color": "#0b0b0b" } }, "fontFamily": "Segoe UI Semibold" }],
+        "categoryLabels": [{ "show": true, "fontSize": 9, "color": { "solid": { "color": "#898781" } } }],
+        "background":     [{ "show": true, "color": { "solid": { "color": "#fcfcfb" } } }]
+      }
+    },
+
+    "slicer": {
+      "*": {
+        "background": [{ "show": true, "color": { "solid": { "color": "#fcfcfb" } } }],
+        "header":     [{ "show": true, "fontColor": { "solid": { "color": "#52514e" } }, "fontSize": 9 }],
+        "items":      [{ "fontColor": { "solid": { "color": "#0b0b0b" } }, "fontSize": 10 }]
+      }
+    },
+
+    "pivotTable": {
+      "*": {
+        "grid": [{
+          "gridVertical": false,
+          "gridHorizontal": true,
+          "gridHorizontalColor": { "solid": { "color": "#e1e0d9" } },
+          "rowPadding": 3,
+          "outlineColor": { "solid": { "color": "#e1e0d9" } },
+          "outlineWeight": 1
+        }],
+        "columnHeaders": [{
+          "fontColor": { "solid": { "color": "#52514e" } },
+          "backColor": { "solid": { "color": "#f9f9f7" } },
+          "fontSize": 9,
+          "alignment": "Right"
+        }],
+        "values": [{ "fontSize": 10, "fontColor": { "solid": { "color": "#0b0b0b" } } }],
+        "subTotals": [{ "fontColor": { "solid": { "color": "#0b0b0b" } }, "backColor": { "solid": { "color": "#f4f4f1" } } }]
+      }
+    },
+
+    "waterfallChart": {
+      "*": {
+        "sentimentColors": [{
+          "increaseFill": { "solid": { "color": "#0ca30c" } },
+          "decreaseFill": { "solid": { "color": "#d03b3b" } },
+          "totalFill":    { "solid": { "color": "#52514e" } }
+        }]
+      }
+    }
+  }
+}

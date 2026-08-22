@@ -1,0 +1,4 @@
+ScenarioKey,ScenarioName,ScenarioCode,ScenarioSort,ScenarioDescription
+1,Actual,ACT,1,Posted general ledger actuals
+2,Budget,BUD,2,Annual operating plan approved before FY start
+3,Forecast,FCT,3,Latest full-year re-forecast (actual YTD + outlook)

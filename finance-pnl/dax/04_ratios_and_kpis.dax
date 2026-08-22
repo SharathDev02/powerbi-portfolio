@@ -1,0 +1,178 @@
+// ============================================================================
+//  04 — RATIOS, UNIT ECONOMICS AND KPI HELPERS
+//  Display folder: 06 Ratios  /  07 KPI
+// ============================================================================
+
+// --- margin ratios -----------------------------------------------------------
+Gross Margin % =
+DIVIDE ( [Gross Profit], [Net Revenue] )
+
+EBITDA Margin % =
+DIVIDE ( [EBITDA], [Net Revenue] )
+
+Net Margin % =
+DIVIDE ( [Net Income], [Net Revenue] )
+
+Opex % of Net Revenue =
+DIVIDE ( -[Operating Expenses], [Net Revenue] )
+
+COGS % of Net Revenue =
+DIVIDE ( -[COGS], [Net Revenue] )
+
+Trade Spend % of Gross Sales =
+DIVIDE (
+    -CALCULATE ( [GL Amount], DimAccount[AccountCode] IN { "4010", "4020" } ),
+    [Gross Sales]
+)
+
+// Margin variance in percentage POINTS, not percent. A stakeholder asking
+// "how much margin did we lose" wants points, and reporting the percentage
+// change of a percentage is the classic way to mislead them.
+Gross Margin % BUD =
+DIVIDE ( [Gross Profit BUD], [Net Revenue BUD] )
+
+Gross Margin % ACT =
+DIVIDE ( [Gross Profit ACT], [Net Revenue ACT] )
+
+Gross Margin Var (pts) =
+[Gross Margin % ACT] - [Gross Margin % BUD]
+
+EBITDA Margin % ACT =
+DIVIDE ( [EBITDA ACT], [Net Revenue ACT] )
+
+EBITDA Margin % BUD =
+DIVIDE ( [EBITDA BUD], [Net Revenue BUD] )
+
+EBITDA Margin Var (pts) =
+[EBITDA Margin % ACT] - [EBITDA Margin % BUD]
+
+
+// --- unit economics ----------------------------------------------------------
+Net Revenue per kg =
+DIVIDE ( [Net Revenue], [Volume (kg)] )
+
+COGS per kg =
+DIVIDE ( -[COGS], [Volume (kg)] )
+
+Gross Profit per kg =
+DIVIDE ( [Gross Profit], [Volume (kg)] )
+
+Material Cost per kg =
+DIVIDE ( -[Materials Cost], [Volume (kg)] )
+
+// Protein only (account 5000) — the input the FY2026 margin story turns on.
+Protein Cost =
+CALCULATE ( [GL Amount], DimAccount[AccountCode] = "5000" )
+
+Protein Cost per kg =
+DIVIDE ( -[Protein Cost], [Volume (kg)] )
+
+Protein Cost per kg ACT =
+CALCULATE ( [Protein Cost per kg], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+
+Protein Cost per kg BUD =
+CALCULATE ( [Protein Cost per kg], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+Protein Cost per kg Var =
+[Protein Cost per kg ACT] - [Protein Cost per kg BUD]
+
+Conversion Cost per kg =
+DIVIDE ( -[Conversion Cost], [Volume (kg)] )
+
+Distribution Cost per kg =
+DIVIDE ( -[Distribution Cost], [Volume (kg)] )
+
+// Per-kg gap that actually explains the margin miss
+Material Cost per kg ACT =
+CALCULATE (
+    [Material Cost per kg],
+    REMOVEFILTERS ( DimScenario ),
+    DimScenario[ScenarioCode] = "ACT"
+)
+
+Material Cost per kg BUD =
+CALCULATE (
+    [Material Cost per kg],
+    REMOVEFILTERS ( DimScenario ),
+    DimScenario[ScenarioCode] = "BUD"
+)
+
+Material Cost per kg Var =
+[Material Cost per kg ACT] - [Material Cost per kg BUD]
+
+
+// --- people ------------------------------------------------------------------
+Cost per FTE =
+DIVIDE ( -[People Costs], [Headcount (avg FTE)] )
+
+Net Revenue per FTE =
+DIVIDE ( [Net Revenue], [Headcount (avg FTE)] )
+
+Headcount Var (FTE) =
+CALCULATE ( [Headcount (avg FTE)], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "ACT" )
+    - CALCULATE ( [Headcount (avg FTE)], REMOVEFILTERS ( DimScenario ), DimScenario[ScenarioCode] = "BUD" )
+
+
+// ============================================================================
+//  KPI helpers — Display folder: 07 KPI
+// ============================================================================
+
+// Traffic light on EBITDA vs plan. Thresholds are deliberately asymmetric:
+// finance tolerates a small overshoot but escalates a small shortfall.
+EBITDA Status =
+VAR v = DIVIDE ( [EBITDA Var], ABS ( [EBITDA BUD] ) )
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( [EBITDA ACT] ), "No data",
+        v >= 0,                   "On or above plan",
+        v >= -0.03,               "Slightly behind",
+        "Behind plan"
+    )
+
+// Mark colour for the status DOT next to the card, not for text. The words in
+// [EBITDA Status] carry the meaning; the dot only reinforces it. (Warning amber
+// is deliberately not used as a text colour — it fails contrast on white.)
+EBITDA Status Colour =
+SWITCH (
+    [EBITDA Status],
+    "On or above plan", "#0ca30c",
+    "Slightly behind",  "#fab219",
+    "Behind plan",      "#d03b3b",
+    "#898781"
+)
+
+// Unicode arrows keep the card readable without an extra image column.
+Variance Arrow =
+SWITCH (
+    TRUE (),
+    ISBLANK ( [Variance to Budget] ), "",
+    [Variance to Budget] > 0,         UNICHAR ( 9650 ),   // ▲
+    [Variance to Budget] < 0,         UNICHAR ( 9660 ),   // ▼
+    UNICHAR ( 9644 )                                       // ▬
+)
+
+// Text colour. Both steps clear WCAG AA on the white card surface
+// (#006300 = 7.2:1, #d03b3b = 4.7:1); the arrow glyph is the second channel.
+Variance Colour =
+SWITCH (
+    TRUE (),
+    [Variance to Budget] > 0, "#006300",
+    [Variance to Budget] < 0, "#d03b3b",
+    "#898781"
+)
+
+// Background shade for the variance column of the P&L matrix.
+// Applied through Format → Cell elements → Background colour → Field value.
+PL Variance Colour =
+VAR v = [P&L Variance]
+VAR pct = DIVIDE ( v, ABS ( [P&L Budget] ) )
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( v ),  BLANK ( ),
+        pct >= 0.02,    "#dcf0dc",
+        pct > -0.02,    BLANK ( ),
+        pct > -0.10,    "#fae3e2",
+        "#f4c6c4"
+    )

@@ -1,0 +1,15 @@
+# Power BI
+*.pbix.bak
+~$*
+.pbi/
+*.pbip/.pbi/localSettings.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+Thumbs.db
